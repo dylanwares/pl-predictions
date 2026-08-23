@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local seed input (real predictions/names — db is the source of truth once seeded)
+/data/predictions.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

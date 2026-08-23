@@ -1,0 +1,20 @@
+{
+  "friends": [
+    {
+      "name": "Alice",
+      "predictions": {
+        "Arsenal FC": 1,
+        "Manchester City FC": 2,
+        "Liverpool FC": 3
+      }
+    },
+    {
+      "name": "Bob",
+      "predictions": {
+        "Manchester City FC": 1,
+        "Arsenal FC": 2,
+        "Liverpool FC": 3
+      }
+    }
+  ]
+}

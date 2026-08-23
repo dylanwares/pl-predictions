@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PL Predictions
 
-## Getting Started
+Tracks a group's pre-season Premier League table predictions against the live
+table, scored by how far each predicted position is from where the team
+actually sits (lower is better, 0 is a perfect prediction). Public, read-only
+— predictions are seeded once via a script rather than entered through the UI.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Next.js (App Router) + TypeScript + Tailwind, hosted on Vercel
+- Postgres via the [Neon](https://vercel.com/marketplace/neon) Vercel
+  integration, storing just two small tables: `friends` and `predictions`
+- Live standings from [football-data.org](https://www.football-data.org/), fetched
+  server-side and cached for 10 minutes
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Install dependencies:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   ```
 
-## Learn More
+2. Copy the env template and fill in the two values:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   cp .env.local.example .env.local
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   - `FOOTBALL_DATA_API_KEY` — free key from
+     [football-data.org/client/register](https://www.football-data.org/client/register)
+   - `DATABASE_URL` — a Postgres connection string. Easiest path: create a
+     free [Neon](https://neon.tech) project and copy its connection string,
+     or add the Neon integration to your Vercel project (see below) and copy
+     the value from the Vercel dashboard's `.env.local` tab.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. See which exact team names to use for predictions (football-data.org's
+   naming, e.g. `"Arsenal FC"`, doesn't always match common usage):
 
-## Deploy on Vercel
+   ```bash
+   npm run list-teams
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. Create `data/predictions.json` (gitignored) from the example, filling in
+   each friend's full predicted 1–20 order using the team names from step 3:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   cp data/predictions.example.json data/predictions.json
+   ```
+
+5. Seed the database:
+
+   ```bash
+   npm run seed
+   ```
+
+   Re-run this any time predictions.json changes — it upserts friends and
+   replaces their predictions.
+
+6. Run the app:
+
+   ```bash
+   npm run dev
+   ```
+
+## Deploying to Vercel
+
+1. Push this repo to GitHub and import it into Vercel.
+2. In the Vercel project, go to **Storage** → add the **Neon** integration to
+   provision a Postgres database. This sets `DATABASE_URL` automatically.
+3. Add `FOOTBALL_DATA_API_KEY` under **Settings → Environment Variables**.
+4. Seed the production database once, pointing at the same `DATABASE_URL`
+   Vercel provisioned (pull it locally with `vercel env pull .env.local`,
+   then `npm run seed`).
+5. Deploy.
+
+## Notes
+
+- `data/predictions.json` is gitignored since it's just local seed input —
+  the database is the source of truth once seeded.
+- The standings fetch is revalidated every 60 seconds (`revalidate = 60` in
+  `src/app/page.tsx`), well inside football-data.org's free-tier rate limit
+  (10 req/min) since it's a shared cache, not a per-visitor fetch.
+- Scoring lives in `src/lib/scoring.ts`: for each friend, sum of
+  `|predicted position − actual position|` across all predicted teams.
